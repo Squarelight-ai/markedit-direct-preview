@@ -1,0 +1,24 @@
+# Build output
+/dist/
+/build/
+
+# Node
+/node_modules/
+
+# macOS metadata
+.DS_Store
+**/.DS_Store
+
+# Editor / IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Temporary
+*.tmp
+*.log
+
+# Local Claude Code session transcripts — never commit
+*.jsonl
+claude-code-session-*.jsonl

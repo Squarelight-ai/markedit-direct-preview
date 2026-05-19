@@ -1,0 +1,16 @@
+MarkEdit Direct Preview
+Copyright 2026 Squarelight Inc.
+
+This product includes software developed at
+Squarelight Inc. (https://squarelight.ai).
+
+This product depends on, and was inspired by, the following upstream projects
+maintained by MarkEdit.app:
+
+  - MarkEdit          (MIT License) — https://github.com/MarkEdit-app/MarkEdit
+  - MarkEdit-preview  (MIT License) — https://github.com/MarkEdit-app/MarkEdit-preview
+  - MarkEdit-api      (MIT License) — https://github.com/MarkEdit-app/MarkEdit-api
+
+The actual preview rendering, mode switching, and the "Change Mode" command
+are implemented entirely by MarkEdit-preview. This extension is a thin
+helper that standardizes the one-click toggle UX on top of it.
