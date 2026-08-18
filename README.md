@@ -77,7 +77,9 @@ For full transparency, it writes the following keys into MarkEdit's `settings.js
 }
 ```
 
-It merges with any keys you already have. If you prefer to do it by hand, copy the JSON above into your settings.json and skip the extension entirely — the result is identical.
+The `actionName` is locale-aware: `Change Mode` is used by default, `切换模式` for `zh-CN`, and `切換模式` for `zh-TW`, matching MarkEdit-preview's localized menu action. Applying the setup also migrates an existing toggle from any of these values and removes duplicate toggle items.
+
+It merges with any keys you already have. If you prefer to do it by hand, copy the JSON above into your settings.json and use the exact action name shown by MarkEdit-preview in your locale.
 
 To roll it back, choose **Extensions → Direct Preview → Revert One-Click Toggle Setup…**
 
@@ -101,6 +103,7 @@ If you want any of these, the right place is a feature request on [MarkEdit](htt
 git clone https://github.com/Squarelight-ai/markedit-direct-preview.git
 cd markedit-direct-preview
 npm install
+npm test
 npm run build
 npm run install:script   # copies dist/ into MarkEdit's scripts folder
 npm run reload           # restarts MarkEdit
