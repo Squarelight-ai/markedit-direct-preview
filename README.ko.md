@@ -77,7 +77,9 @@ MarkEdit-preview를 **대체하지 않습니다**. 실제 렌더링과 모드 �
 }
 ```
 
-기존 키와 머지됩니다. 손으로 직접 추가해도 결과는 동일하므로 그 경우 확장 없이도 같은 효과를 볼 수 있습니다.
+`actionName`은 로케일을 따릅니다. 기본값은 `Change Mode`, `zh-CN`은 `切换模式`, `zh-TW`는 `切換模式`이며 MarkEdit-preview의 현지화된 메뉴 액션과 일치합니다. 설정을 적용하면 기존 값도 현재 로케일에 맞게 마이그레이션하고 중복 토글 항목을 제거합니다.
+
+기존 키와 머지됩니다. 손으로 직접 추가하려면 위 JSON을 복사한 뒤 현재 로케일의 MarkEdit-preview 메뉴에 표시되는 액션 이름을 정확히 사용하세요.
 
 되돌리려면 **Extensions → Direct Preview → Revert One-Click Toggle Setup…**.
 
@@ -101,6 +103,7 @@ MarkEdit-preview를 **대체하지 않습니다**. 실제 렌더링과 모드 �
 git clone https://github.com/Squarelight-ai/markedit-direct-preview.git
 cd markedit-direct-preview
 npm install
+npm test
 npm run build
 npm run install:script   # dist/를 MarkEdit scripts 폴더로 복사
 npm run reload           # MarkEdit 재시작

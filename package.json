@@ -14,6 +14,7 @@
   },
   "scripts": {
     "build": "vite build",
+    "test": "npm run build && node --test test/*.test.mjs",
     "install:script": "mkdir -p \"$HOME/Library/Containers/app.cyan.markedit/Data/Documents/scripts\" && cp dist/markedit-direct-preview.js \"$HOME/Library/Containers/app.cyan.markedit/Data/Documents/scripts/\"",
     "uninstall:script": "rm -f \"$HOME/Library/Containers/app.cyan.markedit/Data/Documents/scripts/markedit-direct-preview.js\"",
     "reload": "osascript -e 'quit app \"MarkEdit\"' -e 'delay 1' -e 'launch app \"MarkEdit\"'"
