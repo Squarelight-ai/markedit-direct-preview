@@ -1,6 +1,6 @@
 {
   "name": "markedit-direct-preview",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Standardized one-click Edit ↔ Preview toggle for MarkEdit. A thin helper on top of MarkEdit-preview.",
   "license": "MIT",
   "author": "Squarelight Inc.",

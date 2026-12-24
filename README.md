@@ -109,7 +109,7 @@ npm run install:script   # copies dist/ into MarkEdit's scripts folder
 npm run reload           # restarts MarkEdit
 ```
 
-The build produces a single CJS file at `dist/markedit-direct-preview.js`, around 5 KB.
+The build produces a single CJS file at `dist/markedit-direct-preview.js`, around 6 KB.
 
 ---
 

@@ -10,7 +10,7 @@
 
 import { MarkEdit } from 'markedit-api';
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 const REPO_URL = 'https://github.com/Squarelight-ai/markedit-direct-preview';
 const PREVIEW_SCRIPT_NAME = 'markedit-preview.js';
 const SETTINGS_FILE = 'settings.json';
@@ -46,15 +46,29 @@ async function isPreviewInstalled(): Promise<boolean> {
   return Boolean(files?.includes(PREVIEW_SCRIPT_NAME));
 }
 
-async function readSettings(): Promise<Record<string, unknown>> {
+// Returns undefined when settings.json exists but is not a valid JSON object,
+// so that callers never overwrite a file they could not read.
+async function readSettings(): Promise<Record<string, unknown> | undefined> {
   const content = await MarkEdit.getFileContent(`${documentsDir()}/${SETTINGS_FILE}`);
-  if (!content) return {};
+  if (!content?.trim()) return {};
   try {
     const parsed = JSON.parse(content);
-    return typeof parsed === 'object' && parsed !== null ? parsed : {};
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+      ? parsed
+      : undefined;
   } catch {
-    return {};
+    return undefined;
   }
+}
+
+async function showInvalidSettingsAlert(): Promise<void> {
+  await MarkEdit.showAlert({
+    title: 'settings.json could not be read',
+    message:
+      'It is not valid JSON, so nothing was changed. ' +
+      'Fix the syntax in settings.json, then try again.',
+    buttons: ['OK']
+  });
 }
 
 async function writeSettings(obj: Record<string, unknown>): Promise<boolean> {
@@ -65,13 +79,14 @@ async function writeSettings(obj: Record<string, unknown>): Promise<boolean> {
   });
 }
 
-function isToggleToolbarItem(item: unknown): item is Record<string, unknown> {
+function hasChangeModeAction(item: unknown): item is Record<string, unknown> {
   if (typeof item !== 'object' || item === null) return false;
-  const toolbarItem = item as { actionName?: unknown; icon?: unknown };
-  return (
-    toolbarItem.icon === 'eye' &&
-    CHANGE_MODE_ACTION_NAMES.some((name) => name === toolbarItem.actionName)
-  );
+  const { actionName } = item as { actionName?: unknown };
+  return CHANGE_MODE_ACTION_NAMES.some((name) => name === actionName);
+}
+
+function isToggleToolbarItem(item: unknown): item is Record<string, unknown> {
+  return hasChangeModeAction(item) && item.icon === STANDARD_TOOLBAR_ITEM.icon;
 }
 
 async function applyStandardSetup(): Promise<void> {
@@ -88,23 +103,31 @@ async function applyStandardSetup(): Promise<void> {
   }
 
   const settings = await readSettings();
+  if (!settings) {
+    await showInvalidSettingsAlert();
+    return;
+  }
 
   const existingItems = Array.isArray(settings['editor.customToolbarItems'])
     ? (settings['editor.customToolbarItems'] as unknown[])
     : [];
+  // Only actionName is migrated. MarkEdit identifies toolbar items by title, icon
+  // and actionName, so resetting a customized title or icon would drop the button
+  // from the user's toolbar.
   const items: unknown[] = [];
-  let hasToggleToolbarItem = false;
+  let hasStandardItem = false;
   for (const item of existingItems) {
-    if (isToggleToolbarItem(item)) {
-      if (!hasToggleToolbarItem) {
-        items.push({ ...item, ...STANDARD_TOOLBAR_ITEM });
-        hasToggleToolbarItem = true;
-      }
-    } else {
+    if (!hasChangeModeAction(item)) {
       items.push(item);
+      continue;
     }
+    if (isToggleToolbarItem(item)) {
+      if (hasStandardItem) continue;
+      hasStandardItem = true;
+    }
+    items.push({ ...item, actionName: STANDARD_TOOLBAR_ITEM.actionName });
   }
-  if (!hasToggleToolbarItem) {
+  if (!items.some(hasChangeModeAction)) {
     items.unshift({ ...STANDARD_TOOLBAR_ITEM });
   }
   settings['editor.customToolbarItems'] = items;
@@ -138,6 +161,10 @@ async function applyStandardSetup(): Promise<void> {
 
 async function revertToggleSetup(): Promise<void> {
   const settings = await readSettings();
+  if (!settings) {
+    await showInvalidSettingsAlert();
+    return;
+  }
 
   const existingItems = Array.isArray(settings['editor.customToolbarItems'])
     ? (settings['editor.customToolbarItems'] as unknown[])

@@ -109,7 +109,7 @@ npm run install:script   # dist/를 MarkEdit scripts 폴더로 복사
 npm run reload           # MarkEdit 재시작
 ```
 
-빌드 산출물은 `dist/markedit-direct-preview.js` 단일 CJS 파일이며 약 5 KB입니다.
+빌드 산출물은 `dist/markedit-direct-preview.js` 단일 CJS 파일이며 약 6 KB입니다.
 
 ---
 

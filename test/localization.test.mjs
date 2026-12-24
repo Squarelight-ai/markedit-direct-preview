@@ -8,18 +8,22 @@ const bundle = fs.readFileSync(
   'utf8'
 );
 
-async function runMenuAction({ language, settings, childIndex }) {
+async function runMenuAction({ language, settings, rawSettings, childIndex }) {
   let menu;
+  let alert;
   let writtenSettings;
   const MarkEdit = {
     getDirectoryPath: () => '/documents',
     listFiles: async () => ['markedit-preview.js'],
-    getFileContent: async () => JSON.stringify(settings),
+    getFileContent: async () => rawSettings ?? JSON.stringify(settings),
     createFile: async ({ string }) => {
       writtenSettings = JSON.parse(string);
       return true;
     },
-    showAlert: async () => 0,
+    showAlert: async (options) => {
+      alert = options;
+      return 0;
+    },
     addMainMenuItem: (item) => {
       menu = item;
     }
@@ -36,10 +40,11 @@ async function runMenuAction({ language, settings, childIndex }) {
 
   assert.ok(menu);
   menu.children[childIndex].action();
-  for (let attempt = 0; attempt < 20 && writtenSettings === undefined; attempt += 1) {
+  for (let attempt = 0; attempt < 20 && alert === undefined; attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
-  assert.ok(writtenSettings);
+  assert.ok(alert);
+  if (rawSettings === undefined) assert.ok(writtenSettings);
   return writtenSettings;
 }
 
@@ -110,4 +115,49 @@ test('Revert removes every supported localized toggle item', async () => {
     { title: 'Unrelated', icon: 'star', actionName: 'Other Action' }
   ]);
   assert.equal(written['extension.markeditPreview'], undefined);
+});
+
+test('Apply keeps customized titles and icons and adds no second toggle', async () => {
+  const written = await runMenuAction({
+    language: 'zh-CN',
+    childIndex: 0,
+    settings: {
+      'editor.customToolbarItems': [
+        { title: '预览', icon: 'eye', actionName: 'Change Mode' },
+        { title: 'Flip', icon: 'doc.richtext', actionName: 'Change Mode' }
+      ]
+    }
+  });
+
+  assert.deepEqual(written['editor.customToolbarItems'], [
+    { title: '预览', icon: 'eye', actionName: '切换模式' },
+    { title: 'Flip', icon: 'doc.richtext', actionName: '切换模式' }
+  ]);
+});
+
+test('Apply does not add an eye item next to a custom-icon toggle', async () => {
+  const items = [{ title: 'Flip', icon: 'doc.richtext', actionName: 'Change Mode' }];
+  const written = await runMenuAction({
+    language: 'en-US',
+    childIndex: 0,
+    settings: { 'editor.customToolbarItems': items }
+  });
+
+  assert.deepEqual(written['editor.customToolbarItems'], items);
+});
+
+for (const [name, childIndex] of [['Apply', 0], ['Revert', 1]]) {
+  test(`${name} leaves an invalid settings.json untouched`, async () => {
+    for (const rawSettings of ['{ "editor.fontSize": 15, }', '[]']) {
+      const written = await runMenuAction({ language: 'en-US', childIndex, rawSettings });
+      assert.equal(written, undefined);
+    }
+  });
+}
+
+test('Apply creates settings when the file is empty', async () => {
+  const written = await runMenuAction({ language: 'en-US', childIndex: 0, rawSettings: '' });
+  assert.deepEqual(written['editor.customToolbarItems'], [
+    { title: 'Toggle Preview', icon: 'eye', actionName: 'Change Mode' }
+  ]);
 });
