@@ -14,11 +14,19 @@ const VERSION = '0.1.0';
 const REPO_URL = 'https://github.com/Squarelight-ai/markedit-direct-preview';
 const PREVIEW_SCRIPT_NAME = 'markedit-preview.js';
 const SETTINGS_FILE = 'settings.json';
+const CHANGE_MODE_ACTION_NAMES = ['Change Mode', '切换模式', '切換模式'] as const;
+
+function changeModeActionName(): (typeof CHANGE_MODE_ACTION_NAMES)[number] {
+  if (typeof navigator === 'undefined') return 'Change Mode';
+  if (navigator.language === 'zh-CN') return '切换模式';
+  if (navigator.language === 'zh-TW') return '切換模式';
+  return 'Change Mode';
+}
 
 const STANDARD_TOOLBAR_ITEM = {
   title: 'Toggle Preview',
   icon: 'eye',
-  actionName: 'Change Mode'
+  actionName: changeModeActionName()
 } as const;
 
 const STANDARD_PREVIEW_MODES = ['edit', 'preview'] as const;
@@ -57,13 +65,12 @@ async function writeSettings(obj: Record<string, unknown>): Promise<boolean> {
   });
 }
 
-function hasToggleToolbarItem(items: unknown): boolean {
-  if (!Array.isArray(items)) return false;
-  return items.some(
-    (it) =>
-      typeof it === 'object' &&
-      it !== null &&
-      (it as { actionName?: unknown }).actionName === 'Change Mode'
+function isToggleToolbarItem(item: unknown): item is Record<string, unknown> {
+  if (typeof item !== 'object' || item === null) return false;
+  const toolbarItem = item as { actionName?: unknown; icon?: unknown };
+  return (
+    toolbarItem.icon === 'eye' &&
+    CHANGE_MODE_ACTION_NAMES.some((name) => name === toolbarItem.actionName)
   );
 }
 
@@ -85,8 +92,19 @@ async function applyStandardSetup(): Promise<void> {
   const existingItems = Array.isArray(settings['editor.customToolbarItems'])
     ? (settings['editor.customToolbarItems'] as unknown[])
     : [];
-  const items = [...existingItems];
-  if (!hasToggleToolbarItem(items)) {
+  const items: unknown[] = [];
+  let hasToggleToolbarItem = false;
+  for (const item of existingItems) {
+    if (isToggleToolbarItem(item)) {
+      if (!hasToggleToolbarItem) {
+        items.push({ ...item, ...STANDARD_TOOLBAR_ITEM });
+        hasToggleToolbarItem = true;
+      }
+    } else {
+      items.push(item);
+    }
+  }
+  if (!hasToggleToolbarItem) {
     items.unshift({ ...STANDARD_TOOLBAR_ITEM });
   }
   settings['editor.customToolbarItems'] = items;
@@ -124,15 +142,7 @@ async function revertToggleSetup(): Promise<void> {
   const existingItems = Array.isArray(settings['editor.customToolbarItems'])
     ? (settings['editor.customToolbarItems'] as unknown[])
     : [];
-  const filtered = existingItems.filter(
-    (it) =>
-      !(
-        typeof it === 'object' &&
-        it !== null &&
-        (it as { actionName?: unknown }).actionName === 'Change Mode' &&
-        (it as { icon?: unknown }).icon === 'eye'
-      )
-  );
+  const filtered = existingItems.filter((item) => !isToggleToolbarItem(item));
   settings['editor.customToolbarItems'] = filtered;
 
   const previewSettings = settings['extension.markeditPreview'];
